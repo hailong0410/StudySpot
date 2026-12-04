@@ -15,12 +15,14 @@ ssh_options=(-F /dev/null -i "$ssh_files/key" -o IdentitiesOnly=yes -o BatchMode
     -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_files/known_hosts")
 if [[ -n "${REGISTRY_TOKEN:-}" ]]; then
     # Send the job-scoped registry credentials through SSH stdin, never as command arguments.
-    if [[ ! "${REGISTRY_USER:-}" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]]; then
-        echo "Invalid registry username." >&2
+    target_environment=${DEPLOY_ENVIRONMENT:-staging}
+    if [[ ! "${REGISTRY_USER:-}" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] ||
+       [[ "$target_environment" != staging && "$target_environment" != production ]]; then
+        echo "Invalid registry username or deployment environment." >&2
         exit 1
     fi
     printf '%s\n' "$REGISTRY_USER" "$REGISTRY_TOKEN" |
-        ssh "${ssh_options[@]}" "$DEPLOY_TARGET" studyspot-staging-deploy "$1"
+        ssh "${ssh_options[@]}" "$DEPLOY_TARGET" "studyspot-$target_environment-deploy" "$1"
 else
     ssh "${ssh_options[@]}" "$DEPLOY_TARGET" bash -s -- "$1" < scripts/deploy.sh
 fi

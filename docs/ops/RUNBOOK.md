@@ -4,8 +4,9 @@
 
 - Repository and CI: [StudySpot](https://github.com/hailong0410/StudySpot/actions).
 - Registry: `ghcr.io/hailong0410/studyspot`, addressed by SHA-256 digest.
-- Maintainer: Hai Long Ha. Production reviewer and host administrator to be confirmed.
-- Staging and production URL and uptime dashboard: add once provisioned.
+- Maintainer and host administrator: Hai Long Ha.
+- [Staging](https://studyspot-stage-hailong.northcentralus.cloudapp.azure.com/) and [production](https://studyspot-stage-hailong.northcentralus.cloudapp.azure.com:8443/).
+- [External uptime workflow](https://github.com/hailong0410/StudySpot/actions/workflows/uptime.yml). Scope its URL with the repository variable `PRODUCTION_URL` and enable `ENABLE_PRODUCTION_MONITOR` once the first public release is healthy. Failures open one GitHub issue until it is closed.
 - Data: one private SQLite volume per environment, initialized by the app at container startup.
 
 ## Bootstrap
@@ -32,8 +33,10 @@
    `APP_URL`, `DEPLOY_TARGET` (an SSH user and host), `DEPLOY_KNOWN_HOSTS`
    and the secret `DEPLOY_KEY`. For staging add secrets `SMOKE_USER` and
    `SMOKE_PASSWORD` and enable the repo variable `ENABLE_STAGING=true`.
-   Restrict both deployments to main. In production configure the required
-   reviewer and prevent self-review before dispatching a release.
+   Restrict both deployments to main. Configure a required reviewer in
+   production before dispatch. For a solo gate, record who approved and whether
+   this was the solo maintainer. Apply the course's independent review rule
+   where an independent reviewer is available or required by the instructor.
 6. Configure an external uptime monitor for production `/health` and send
    alerts to the team's selected channel. Confirm the grader access plan.
 
@@ -50,11 +53,11 @@
 3. For the release candidate, merge a PR setting `VERSION` to `1.0.0-rc1`;
    after a green staging run tag that commit `v1.0.0-rc1`. Only bug, test and
    documentation changes follow the freeze.
-4. Merge the stable `VERSION` and changelog entry, then create `v1.0.0` on
-   the staging-verified commit. From main dispatch **StudySpot production
+4. Merge the stable `VERSION` and changelog entry. From main dispatch **StudySpot production
    release** with the tag and the matching main CI run ID. The verification job
-   requires a successful staging artifact with the same tag version and SHA.
-   The reviewer checks the staging run and approves the production job.
+   requires a successful staging artifact with the requested version and SHA.
+   The reviewer checks that evidence and approves the job. After production smoke
+   checks pass, the job creates the tag and GitHub Release for that exact commit.
 5. Confirm production `/health` reports the new SHA and version, browse from a
    separate browser, and check the GitHub Release. Save the evidence and retain
    known-good registry digests and staging metadata.

@@ -1,0 +1,51 @@
+name: StudySpot production uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studyspot-uptime
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: vars.ENABLE_PRODUCTION_MONITOR == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    env:
+      APP_URL: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - name: Check production health over HTTPS
+        run: |
+          [[ "$APP_URL" == https://* ]]
+          curl --fail --silent --show-error --proto '=https' --connect-timeout 8 \
+            --max-time 15 --retry 1 "${APP_URL%/}/health" |
+            jq -e '.status == "ok" and .database == "reachable" and
+              (.commit | test("^[0-9a-f]{40}$")) and
+              (.version | test("^[0-9]+[.][0-9]+[.][0-9]+$"))'
+      - name: Record a production uptime alert
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title='StudySpot production uptime alert'
+          open_alert=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "$title in:title" --json number,title \
+            --jq 'map(select(.title == "StudySpot production uptime alert")) | first | .number // empty')
+          if [[ -z "$open_alert" ]]; then
+            {
+              echo 'The external GitHub Actions check could not verify production health.'
+              echo
+              printf -- '- Endpoint: %s/health\n' "${APP_URL%/}"
+              printf -- '- Observed at: %s UTC\n' "$(date -u +'%Y-%m-%d %H:%M:%S')"
+              printf -- '- Run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            } | gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file -
+          fi
