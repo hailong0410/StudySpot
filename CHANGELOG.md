@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.3
+
+- Link directly to the report form on a study space page.
+- Keep crowd and noise selections if a report is rate-limited, and show when it can be sent again.
+
+## 1.0.2
+
+- Add the Cheek Reading Room and Central Library Study Room 405 to the official campus catalog.
+- Label campus outlet availability as unverified.
+
 ## 1.0.1 - Rollback exercise
 
 - Make the dedicated production rollback probe return HTTP 503 during the drill. Regular health, browsing and reporting stay available.
