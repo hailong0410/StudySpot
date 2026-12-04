@@ -1,6 +1,6 @@
 # ADR 0001 - Host the StudySpot release containers on Linux
 
-Status: proposed. Review at the Sprint 5 release-plan checkpoint.
+Status: deployed and verified for the Sprint 5 release.
 
 ## Context and choice
 
@@ -9,10 +9,9 @@ promotion of the exact image checked in staging. The team currently has a
 Flask/SQLite app and a separate Worker/D1 pilot. The pilot has its own
 deployment path and dataset.
 
-Use a Linux VM available through a school lab allocation or approved student
-credits, with Docker Compose and Caddy. GHCR stores each commit image.
+Use the Azure for Students Ubuntu VM in North Central US with Docker Compose and Caddy. GHCR stores each commit image.
 Run one app container per environment and use different Compose projects,
-loopback bindings, TLS domains, SSH keys, signing keys and SQLite volumes.
+loopback bindings, HTTPS gateway ports, SSH keys, signing keys and SQLite volumes.
 Prefer separate VMs when available. A shared VM lowers cost and gives both
 environments a common host-level failure domain. SQLite matches the existing
 transaction logic and single-instance deployment. Production stays on one app
@@ -26,13 +25,10 @@ instance and needs SQLite backups and tested restores.
 | Managed container host and Postgres | Less VM maintenance. Porting SQLite queries and migrations would add work before feature freeze. Confirm persistent-storage, region, cost and any idle sleep for the chosen plan. |
 | Existing Worker/D1 pilot | Reuses the preview link and shared observations. Would need an equivalent promotion gate and a documented split between the Worker and Flask containers. The pilot stays a separate implementation and database. |
 
-Choose a U.S. region with an accessible school account. Actual provider, city,
-capacity limits and monthly cost remain pending. Keep both TLS endpoints warm
+The B2ats v2 VM lists $0.0094/hour before credits and separate resource charges. Staging and production use TCP 443 and 8443 on the same hostname and separate Compose projects. Keep both TLS endpoints warm
 before class, and monitor disk space on the host. Keep test observations in
 staging only. The app stores anonymous observations and short-lived cooldown
 keys.
 
-GitHub Environments hold deployment credentials. Configure an independent
-required reviewer and prevent self-review for production. Group 6 needs an
-instructor-approved reviewer or an explicitly approved equivalent. See
+GitHub Environments hold deployment credentials. Production requires explicit approval by the solo Group 6 maintainer. This gate records the owner approval and does not establish independent review or any instructor exception. See
 [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
