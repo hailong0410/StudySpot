@@ -41,6 +41,19 @@ def test_staging_fixture_is_absent_from_production(monkeypatch, tmp_path):
     assert create_app().test_client().get("/spaces/999").status_code == 404
 
 
+def test_rollback_probe_fails_only_in_production(monkeypatch, tmp_path):
+    monkeypatch.setenv("STUDYSPOT_SECRET", "x" * 32)
+    monkeypatch.setenv("STUDYSPOT_ENV", "staging")
+    monkeypatch.setenv("STUDYSPOT_INSTANCE", str(tmp_path / "stage"))
+    assert create_app().test_client().get("/health?probe=rollback").status_code == 200
+    monkeypatch.setenv("STUDYSPOT_ENV", "production")
+    monkeypatch.setenv("STUDYSPOT_INSTANCE", str(tmp_path / "production"))
+    production = create_app().test_client()
+    assert production.get("/health").status_code == 200
+    assert production.get("/").status_code == 200
+    assert production.get("/health?probe=rollback").status_code == 503
+
+
 def test_proxy_mode_keeps_shared_gateway_users_separate(monkeypatch, tmp_path):
     from test_security import submit
 
