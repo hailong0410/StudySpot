@@ -26,11 +26,13 @@ jobs:
       - name: Check production health over HTTPS
         run: |
           [[ "$APP_URL" == https://* ]]
-          curl --fail --silent --show-error --proto '=https' --connect-timeout 8 \
-            --max-time 15 --retry 1 "${APP_URL%/}/health" |
-            jq -e '.status == "ok" and .database == "reachable" and
-              (.commit | test("^[0-9a-f]{40}$")) and
-              (.version | test("^[0-9]+[.][0-9]+[.][0-9]+$"))'
+          for probe in '/health' '/health?probe=rollback'; do
+            curl --fail --silent --show-error --proto '=https' --connect-timeout 8 \
+              --max-time 15 --retry 1 "${APP_URL%/}$probe" |
+              jq -e '.status == "ok" and .database == "reachable" and
+                (.commit | test("^[0-9a-f]{40}$")) and
+                (.version | test("^[0-9]+[.][0-9]+[.][0-9]+$"))'
+          done
       - name: Record a production uptime alert
         if: failure()
         env:
