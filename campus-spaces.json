@@ -64,5 +64,27 @@
     "hours_url": "https://www.library.vanderbilt.edu/science/hours/",
     "source_url": "https://www.library.vanderbilt.edu/science/sel-study-rooms/",
     "map_query": "Vanderbilt Stevenson Science and Engineering Library Nashville"
+  },
+  {
+    "id": 7,
+    "name": "Divinity Library · Cheek Reading Room",
+    "location": "Divinity Library",
+    "description": "Designated quiet reading room for individual study.",
+    "study_type": "individual",
+    "atmosphere": "quiet",
+    "hours_url": "https://www.library.vanderbilt.edu/divinity/about/hours/",
+    "source_url": "https://www.library.vanderbilt.edu/about/quiet-study/",
+    "map_query": "Vanderbilt Divinity Library Nashville"
+  },
+  {
+    "id": 8,
+    "name": "Central Library · Study Room 405",
+    "location": "Central Library, room 405",
+    "description": "Reservable group study room for up to eight people. Check the library's room listing for reservation details.",
+    "study_type": "group",
+    "atmosphere": "moderate",
+    "hours_url": "https://www.library.vanderbilt.edu/central/hours/",
+    "source_url": "https://www.library.vanderbilt.edu/services/studyrooms/",
+    "map_query": "Vanderbilt Central Library Nashville"
   }
 ]
