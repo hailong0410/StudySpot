@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - Rollback exercise
+
+- Make the dedicated production rollback probe return HTTP 503 during the drill. Regular health, browsing and reporting stay available.
+
 ## 1.0.0
 
 - Show the latest crowd and noise observation on each search card.
