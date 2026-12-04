@@ -302,9 +302,6 @@ def create_app(test_config=None):
         except sqlite3.Error:
             return {"status": "unavailable", "database": "unavailable",
                     "version": app_version, "commit": commit_sha}, 503, {"Cache-Control": "no-store"}
-        if deployment == "production" and request.args.get("probe") == "rollback":
-            return {"status": "exercise-failure", "database": "reachable",
-                    "version": app_version, "commit": commit_sha}, 503, {"Cache-Control": "no-store"}
         return {"status": "ok", "database": "reachable", "dataset": dataset,
                 "version": app_version, "commit": commit_sha}, 200, {"Cache-Control": "no-store"}
 
