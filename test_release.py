@@ -43,6 +43,7 @@ def test_staging_fixture_is_absent_from_production(monkeypatch, tmp_path):
 
 def test_rollback_probe_fails_only_in_production(monkeypatch, tmp_path):
     monkeypatch.setenv("STUDYSPOT_SECRET", "x" * 32)
+    monkeypatch.setenv("STUDYSPOT_SECURE_COOKIE", "1")
     monkeypatch.setenv("STUDYSPOT_ENV", "staging")
     monkeypatch.setenv("STUDYSPOT_INSTANCE", str(tmp_path / "stage"))
     assert create_app().test_client().get("/health?probe=rollback").status_code == 200
