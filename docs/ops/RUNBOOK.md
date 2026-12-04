@@ -90,3 +90,13 @@
   only the affected staging or production secret. A failed deployment can leave
   the new container running or restarting. Check `docker compose ps` before
   following the rollback steps.
+
+## December 4 recovery evidence
+
+The external GitHub Actions probe detected the controlled v1.0.1 failure at 22:57:01 UTC. The standard production endpoint remained healthy. The approved rollback restored v1.0.0 and the synthetic probe returned HTTP 200 at 22:58:53 UTC, 112 seconds after detection. The post-recovery monitor passed.
+
+- [External monitor alert](https://github.com/hailong0410/StudySpot/issues/15)
+- [Rollback workflow](https://github.com/hailong0410/StudySpot/actions/runs/47442697341)
+- [Post-recovery uptime check](https://github.com/hailong0410/StudySpot/actions/runs/47442909257)
+
+A SQLite online backup passed integrity_check before the drill. The backup is stored on the VM under /opt/studyspot/production/backups. Confirm integrity on a disposable copy before restoring data during an incident.
