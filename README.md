@@ -128,9 +128,12 @@ and isolated verification commands. The web and local databases are separate.
 
 ## Sprint 5 release
 
-The container staging and production URLs will be added here after provisioning.
-The public candidate flow uses no StudySpot account. Staging has a separate
-smoke-test credential stored in GitHub Environments. See
+- [Azure production](https://studyspot-stage-hailong.northcentralus.cloudapp.azure.com:8443/)
+- [Azure staging](https://studyspot-stage-hailong.northcentralus.cloudapp.azure.com/)
+
+Graders can browse production and submit observations without a StudySpot account.
+Staging uses a separate gateway credential stored in GitHub Environments.
+Production release status is recorded under [GitHub Releases](https://github.com/hailong0410/StudySpot/releases). See
 [deployment architecture](docs/ops/DEPLOYMENT.md),
 [hosting decision](docs/adr/0001-sprint5-hosting.md) and
 [runbook](docs/ops/RUNBOOK.md).
