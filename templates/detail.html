@@ -1,6 +1,10 @@
 {% extends 'base.html' %}{% block title %}{{ space.name }} · StudySpot{% endblock %}{% block content %}
 <a class="back" href="{{ url_for('explore') }}">Back to all spaces</a><div class="detail-head"><h1>{{ space.name }}</h1><p class="location">{{ space.location }}</p></div>
-<div class="detail-grid"><section><div class="about"><h2>About this space</h2><p>{{ space.description }}</p><dl><div><dt>Study style</dt><dd>{{ 'Individual and group' if space.study_type=='both' else space.study_type|capitalize }}</dd></div>{% if not campus %}<div><dt>Power outlets</dt><dd>{{ 'Available in sample' if space.outlets else 'Not available in sample' }}</dd></div>{% endif %}{% if not campus %}<div><dt>Usual atmosphere</dt><dd>{{ space.atmosphere|capitalize }}</dd></div>{% endif %}</dl>
+<div class="detail-grid"><section><div class="about"><h2>About this space</h2><p>{{ space.description }}</p><dl>
+<div><dt>Study style</dt><dd>{{ 'Individual and group' if space.study_type=='both' else space.study_type|capitalize }}</dd></div>
+<div><dt>Power outlets</dt><dd>{% if campus %}Availability not verified{% elif space.outlets %}Available in sample{% else %}Not available in sample{% endif %}</dd></div>
+{% if not campus %}<div><dt>Usual atmosphere</dt><dd>{{ space.atmosphere|capitalize }}</dd></div>{% endif %}
+</dl>
 {% if info %}<nav class="space-links" aria-label="Plan your visit">
 <a href="{{ info.hours_url }}">Official hours</a>
 <a href="{{ directions }}">Directions</a>

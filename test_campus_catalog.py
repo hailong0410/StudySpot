@@ -22,13 +22,14 @@ def test_campus_app_starts_with_verified_spaces_and_no_sample_observations(tmp_p
     campus_app = studyspot.create_app({"DATASET": "campus", "SECRET_KEY": "fixture-key"})
     campus = campus_app.test_client()
     explore = campus.get("/")
-    assert explore.data.count(b'class="space"') == 6
+    assert explore.data.count(b'class="space"') == 8
     assert b"Vanderbilt study space" in explore.data
     assert b"Library Quiet Zone" not in explore.data
     assert b"Sample campus dataset" not in explore.data
     room = campus.get("/spaces/1")
     assert b"https://www.library.vanderbilt.edu/central/hours/" in room.data
     assert b"https://www.google.com/maps/search/" in room.data
+    assert b"Availability not verified" in room.data
     assert b"No updates yet" in campus.get("/spaces/1/live").data
     assert campus.post("/spaces/1/reports", data={
         "csrf_token": token(campus), "crowd": "low", "noise": "quiet",
@@ -42,3 +43,30 @@ def test_campus_app_starts_with_verified_spaces_and_no_sample_observations(tmp_p
             "DATABASE": str(tmp_path / "instance" / "studyspot.sqlite3"),
             "SECRET_KEY": "fixture-key",
         })
+
+
+@pytest.mark.parametrize(("space_id", "phrase", "filters", "hours_url", "source_url"), [
+    (
+        7, "Cheek Reading Room", {"study": "individual", "atmosphere": "quiet"},
+        "https://www.library.vanderbilt.edu/divinity/about/hours/",
+        "https://www.library.vanderbilt.edu/about/quiet-study/",
+    ),
+    (
+        8, "Study Room 405", {"study": "group"},
+        "https://www.library.vanderbilt.edu/central/hours/",
+        "https://www.library.vanderbilt.edu/services/studyrooms/",
+    ),
+])
+def test_added_campus_spaces_show_up_with_official_links(tmp_path, space_id, phrase, filters, hours_url, source_url):
+    campus = studyspot.create_app({
+        "DATASET": "campus", "DATABASE": str(tmp_path / "catalog.sqlite3"), "SECRET_KEY": "fixture-key",
+    }).test_client()
+    results = campus.get("/", query_string={"q": phrase, **filters})
+    assert results.data.count(b'class="space"') == 1
+    assert phrase.encode() in results.data
+    room = campus.get(f"/spaces/{space_id}")
+    assert room.status_code == 200
+    assert hours_url.encode() in room.data
+    assert source_url.encode() in room.data
+    assert b"https://www.google.com/maps/search/" in room.data
+    assert b"Availability not verified" in room.data
