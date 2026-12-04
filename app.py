@@ -13,7 +13,6 @@ from urllib.parse import urlencode
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, session, url_for
 
-from werkzeug.exceptions import TooManyRequests
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from domain import CROWD, NOISE, build_space_query, parse_filters, report_view, validate_report_fields
@@ -215,6 +214,10 @@ def create_app(test_config=None):
         space = db.execute("SELECT * FROM study_spaces WHERE id=?", (space_id,)).fetchone()
         if space is None:
             abort(404)
+        return render_space(space)
+
+    def render_space(space, *, retry_after=None, selected_crowd=None, selected_noise=None):
+        space_id = space["id"]
         info = catalog.get(space_id)
         directions = None
         if info:
@@ -223,6 +226,7 @@ def create_app(test_config=None):
         return render_template(
             "detail.html", space=space, reports=recent_reports(space_id),
             info=info, directions=directions,
+            retry_after=retry_after, selected_crowd=selected_crowd, selected_noise=selected_noise,
         )
 
     def recent_reports(space_id):
@@ -244,7 +248,8 @@ def create_app(test_config=None):
     @app.post("/spaces/<int:space_id>/reports")
     def submit_report(space_id):
         db = get_db()
-        if not db.execute("SELECT 1 FROM study_spaces WHERE id=?", (space_id,)).fetchone():
+        space = db.execute("SELECT * FROM study_spaces WHERE id=?", (space_id,)).fetchone()
+        if space is None:
             abort(404)
         submitted_token = request.form.get("csrf_token", "").encode("utf-8")
         expected_token = session.get("csrf_token")
@@ -274,9 +279,11 @@ def create_app(test_config=None):
                     "SELECT expires_at FROM report_cooldowns WHERE space_id=? AND source=?",
                     (space_id, source),
                 ).fetchone()
-                raise TooManyRequests(
-                    "Please wait before sending another report for this space.",
-                    retry_after=ceil(row["expires_at"] - timestamp),
+                retry_after = ceil(row["expires_at"] - timestamp)
+                return (
+                    render_space(space, retry_after=retry_after, selected_crowd=crowd, selected_noise=noise),
+                    429,
+                    {"Retry-After": str(retry_after), "Cache-Control": "no-store"},
                 )
             db.execute("DELETE FROM report_cooldowns WHERE expires_at <= ?", (timestamp,))
             db.execute(
@@ -289,7 +296,6 @@ def create_app(test_config=None):
     @app.errorhandler(400)
     @app.errorhandler(404)
     @app.errorhandler(413)
-    @app.errorhandler(429)
     def error_page(error):
         response = error.get_response()
         response.set_data(render_template("error.html", error=error))

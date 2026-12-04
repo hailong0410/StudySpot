@@ -33,6 +33,12 @@ def test_cooldown_boundary_and_scope(client, app, monkeypatch):
     blocked = submit(app.test_client())
     assert blocked.status_code == 429
     assert blocked.headers["Retry-After"] == "1"
+    assert blocked.headers["Cache-Control"] == "no-store"
+    assert b'data-retry-after="1"' in blocked.data
+    assert b'<option value="low" selected>' in blocked.data
+    assert b'<option value="quiet" selected>' in blocked.data
+    assert b'<form method="post" action="/spaces/1/reports#report">' in blocked.data
+    assert b"report-retry.js" in blocked.data
     assert submit(client, space=2).status_code == 303
     assert submit(client, address="127.0.0.2").status_code == 303
     now += timedelta(seconds=1)
