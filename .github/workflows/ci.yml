@@ -169,6 +169,9 @@ jobs:
   staging:
     needs: [publish-image]
     if: vars.ENABLE_STAGING == 'true'
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-latest
     timeout-minutes: 12
     environment:
@@ -182,6 +185,8 @@ jobs:
           DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/remote-deploy.sh "$IMAGE"
       - name: Run authenticated staging smoke tests
         env:
