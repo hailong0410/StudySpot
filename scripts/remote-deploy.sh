@@ -11,6 +11,16 @@ if [[ ! "$1" =~ ^ghcr\.io/hailong0410/studyspot@sha256:[0-9a-f]{64}$ ]] ||
     echo "Invalid registry digest or SSH target." >&2
     exit 1
 fi
-ssh -F /dev/null -i "$ssh_files/key" -o IdentitiesOnly=yes -o BatchMode=yes \
-    -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_files/known_hosts" \
-    "$DEPLOY_TARGET" bash -s -- "$1" < scripts/deploy.sh
+ssh_options=(-F /dev/null -i "$ssh_files/key" -o IdentitiesOnly=yes -o BatchMode=yes
+    -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_files/known_hosts")
+if [[ -n "${REGISTRY_TOKEN:-}" ]]; then
+    # Send the job-scoped registry credentials through SSH stdin, never as command arguments.
+    if [[ ! "${REGISTRY_USER:-}" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]]; then
+        echo "Invalid registry username." >&2
+        exit 1
+    fi
+    printf '%s\n' "$REGISTRY_USER" "$REGISTRY_TOKEN" |
+        ssh "${ssh_options[@]}" "$DEPLOY_TARGET" studyspot-staging-deploy "$1"
+else
+    ssh "${ssh_options[@]}" "$DEPLOY_TARGET" bash -s -- "$1" < scripts/deploy.sh
+fi
