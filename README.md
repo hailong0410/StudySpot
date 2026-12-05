@@ -138,6 +138,37 @@ Production release status is recorded under [GitHub Releases](https://github.com
 [hosting decision](docs/adr/0001-sprint5-hosting.md) and
 [runbook](docs/ops/RUNBOOK.md).
 
+## Optional Vanderbilt email sign-in for reports
+
+Browsing stays public. With email sign-in enabled, visitors verify a
+`@vanderbilt.edu` inbox with a six-digit code before submitting a report.
+The cooldown applies separately to each verified account and study space.
+Reports show only the observation and its time. The existing report database
+stays in SQLite. Supabase Auth handles code generation and verification.
+
+1. Use a dedicated Supabase project for staging. Enable email confirmations
+   and put the `{{ .Token }}` variable in the signup and Magic Link email
+   templates. Configure code expiry for 10 minutes. Limit signups to the
+   exact `vanderbilt.edu` domain using a Before User Created hook.
+2. Configure a verified SMTP sender in Supabase for delivery to Vanderbilt
+   inboxes. The built-in sender serves only addresses authorized in the
+   Supabase project. Keep the SMTP credentials in Supabase.
+3. Set `STUDYSPOT_SUPABASE_URL` to the project HTTPS URL,
+   `STUDYSPOT_SUPABASE_PUBLISHABLE_KEY` to its publishable key and
+   `STUDYSPOT_REPORT_EMAIL_LOGIN=1` in the Flask environment. The setting is off
+   by default. Use the hosted Compose sample for the equivalent variables.
+4. On protected staging, test a real Vanderbilt inbox, an expired code, logout
+   and two authorized test users submitting from the same network.
+   The existing address-limited smoke test uses staging fixture 999.
+
+Use a separate Auth project for production after the staging verification.
+Email verification establishes mailbox access. Student enrollment status
+requires a separate university-provided eligibility check.
+
+- [Supabase email codes](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+- [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp)
+- [Supabase signup domain hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+
 ## Quick guide and future work
 
 Search for a library, optionally filter for quiet spaces, and open a result.
@@ -145,5 +176,5 @@ Choose Official hours or Directions before visiting. If you are at the space,
 choose its current crowd and noise levels and save the observation. The latest
 reported status refreshes on the space and search pages.
 
-Future work includes account-aware reporting, moderation and verifying outlet
-availability per campus space. See the [release plan](docs/SPRINT5_PLAN.md).
+Future work includes production rollout of email sign-in, moderation and verifying
+outlet availability per campus space. See the [release plan](docs/SPRINT5_PLAN.md).

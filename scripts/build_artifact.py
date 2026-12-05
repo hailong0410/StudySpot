@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def build(version: str, output_dir: Path) -> Path:
     if not re.fullmatch(r'[A-Za-z0-9._-]+', version):
         raise ValueError('Version must contain only letters, digits, dots, underscores or hyphens')
-    names = ['app.py', 'domain.py', 'schema.sql', 'campus-spaces.json', 'requirements-runtime-lock.txt', 'VERSION']
+    names = ['app.py', 'domain.py', 'email_otp.py', 'schema.sql', 'campus-spaces.json', 'requirements-runtime-lock.txt', 'VERSION']
     paths = [ROOT / name for name in names]
     paths.extend(sorted((ROOT / 'templates').glob('*.html')))
     paths.extend(sorted((ROOT / 'static').rglob('*')))
@@ -35,7 +35,7 @@ The app creates a local instance directory, sample database and session key on f
 The default catalog lists Vanderbilt study spaces with official hours and library details.
 Reports are saved locally across restarts. No observations are seeded.
 The space-detail report panel checks for new observations every five seconds while visible.
-Accounts, favorites, maps and sensor-based occupancy are not implemented.
+The default build accepts anonymous reports. The repository README describes optional Vanderbilt email verification.
 This build does not include the development test suite; see the project repository for tests.
 
 Repository: https://github.com/hailong0410/StudySpot

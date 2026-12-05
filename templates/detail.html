@@ -20,10 +20,19 @@
 </section>
 <aside class="report-form" id="report" aria-labelledby="report-heading">
   <h2 id="report-heading">How is it right now?</h2>
+  {% if requires_sign_in and not signed_in %}
+  <p>Verify your Vanderbilt email to report crowd and noise levels.</p>
+  <a href="{{ url_for('email_login.sign_in', space_id=space.id) }}">Sign in with Vanderbilt email</a>
+  {% else %}
+  {% if signed_in %}
+  <p>Your report is public. Your email stays private.</p>
+  {% else %}
   <p>Send an anonymous observation when you are at this space.</p>
+  {% endif %}
   {% if retry_after %}
   <p class="stale" id="report-wait" data-retry-after="{{ retry_after }}" tabindex="-1">
-    Reports for this space share a cooldown on the same network. Your choices are still below. Wait <span id="report-seconds">{{ retry_after }}</span> <span id="report-unit">{{ 'second' if retry_after == 1 else 'seconds' }}</span> before trying again.
+    {% if signed_in %}You recently reported on this space.{% else %}Reports for this space share a cooldown on the same network.{% endif %}
+    Your choices are still below. Wait <span id="report-seconds">{{ retry_after }}</span> <span id="report-unit">{{ 'second' if retry_after == 1 else 'seconds' }}</span> before trying again.
   </p>
   {% endif %}
   <form method="post" action="{{ url_for('submit_report', space_id=space.id) }}#report">
@@ -42,6 +51,13 @@
     <p class="muted">Time is recorded automatically. Do not report conditions you have not observed.</p>
   </form>
   <p class="muted" id="report-ready" role="status"></p>
+  {% if signed_in %}
+  <form class="sign-out" method="post" action="{{ url_for('email_login.sign_out', space_id=space.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">Sign out</button>
+  </form>
+  {% endif %}
+  {% endif %}
 </aside></div>
 {% if retry_after %}<script src="{{ url_for('static', filename='report-retry.js') }}" defer></script>{% endif %}
 {% endblock %}
