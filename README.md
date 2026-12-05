@@ -138,6 +138,48 @@ Production release status is recorded under [GitHub Releases](https://github.com
 [hosting decision](docs/adr/0001-sprint5-hosting.md) and
 [runbook](docs/ops/RUNBOOK.md).
 
+## Optional Vanderbilt email sign-in for reports
+
+Browsing stays public. With email sign-in enabled, visitors verify a
+`@vanderbilt.edu` inbox with a six-digit code before submitting a report.
+The cooldown applies separately to each verified account and study space.
+Reports show only the observation and its time. The existing report database
+stays in SQLite. Supabase Auth handles code generation and verification.
+
+1. Use a Supabase Auth project dedicated to StudySpot. Run
+   [the Vanderbilt signup hook](docs/ops/supabase-vanderbilt-signups.sql)
+   and select `public.studyspot_require_vanderbilt_email` as the
+   **Before User Created** hook.
+2. For delivery like Munchie, set up a dedicated Gmail sender in Supabase
+   under **Authentication → Emails → SMTP Settings**. Use `smtp.gmail.com`,
+   port `587`, the dedicated Gmail address as sender and username, and
+   **StudySpot** as sender name. Create and enter the Gmail app password via
+   the account and Supabase dashboards. Keep it out of the repository and
+   the StudySpot host. A configured transactional SMTP sender also works.
+3. Enable email confirmations and set the email code to six digits with
+   an expiry of 600 seconds. Use
+   [the StudySpot email template](docs/ops/studyspot-email-code.html) for
+   both **Confirm signup** and **Magic Link**. Use the subject
+   **Your StudySpot verification code**. The token template supports the
+   same code entry screen for new and returning users.
+4. Set `STUDYSPOT_SUPABASE_URL` to the project HTTPS URL,
+   `STUDYSPOT_SUPABASE_PUBLISHABLE_KEY` to its publishable key and
+   `STUDYSPOT_REPORT_EMAIL_LOGIN=1` in the Flask environment. The setting is off
+   by default. Apply the updated hosted Compose sample to the staging
+   project so it passes the variables into the app container.
+5. On protected staging, test code delivery for a new and returning user,
+   an expired code, sign-out, and two authorized test users submitting from
+   the same network. Start with a real Vanderbilt inbox that you control.
+   The existing address-limited smoke test uses staging fixture 999.
+
+Use a separate Auth project for production after the staging verification.
+Email verification establishes mailbox access. Student enrollment status
+requires a separate university-provided eligibility check.
+
+- [Supabase email codes](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+- [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp)
+- [Supabase signup domain hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+
 ## Quick guide and future work
 
 Search for a library, optionally filter for quiet spaces, and open a result.
@@ -145,5 +187,5 @@ Choose Official hours or Directions before visiting. If you are at the space,
 choose its current crowd and noise levels and save the observation. The latest
 reported status refreshes on the space and search pages.
 
-Future work includes account-aware reporting, moderation and verifying outlet
-availability per campus space. See the [release plan](docs/SPRINT5_PLAN.md).
+Future work includes production rollout of email sign-in, moderation and verifying
+outlet availability per campus space. See the [release plan](docs/SPRINT5_PLAN.md).

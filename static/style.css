@@ -8,4 +8,6 @@
 button:disabled{opacity:.65;cursor:not-allowed}
 #report,#report-wait{scroll-margin-top:16px}
 #report-ready:empty{margin:0}
+.email-login{max-width:480px}
+.sign-out button{width:auto;margin-top:6px;padding:6px 12px;background:#fff;color:var(--blue);border:1px solid var(--line)}
 .space>.space-status[data-stale]{background:#fff5d9;color:#6b4d00}

@@ -16,6 +16,7 @@ from flask import Flask, Response, abort, flash, g, redirect, render_template, r
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from domain import CROWD, NOISE, build_space_query, parse_filters, report_view, validate_report_fields
+from email_otp import configured_otp, email_login_routes, signed_in_reporter
 
 REPORT_COOLDOWN_SECONDS = 60
 BASE = Path(__file__).resolve().parent
@@ -102,6 +103,21 @@ def create_app(test_config=None):
             g.db.row_factory = sqlite3.Row
             g.db.execute("PRAGMA foreign_keys = ON")
         return g.db
+
+    def verify_csrf():
+        submitted_token = request.form.get("csrf_token", "").encode("utf-8")
+        expected_token = session.get("csrf_token")
+        if expected_token is None or not secrets.compare_digest(submitted_token, expected_token.encode("utf-8")):
+            abort(400, description="The form expired. Open the page again and try again.")
+
+    def login_required_for(space_id):
+        return otp is not None and (deployment != "staging" or space_id != 999)
+
+    otp = app.config.get("TEST_EMAIL_OTP") if app.testing else configured_otp()
+    if otp is not None:
+        app.register_blueprint(email_login_routes(
+            otp, get_db, lambda: utc_now().timestamp(), verify_csrf, app.config["SECRET_KEY"],
+        ))
 
     @app.teardown_appcontext
     def close_db(error=None):
@@ -214,7 +230,7 @@ def create_app(test_config=None):
         space = db.execute("SELECT * FROM study_spaces WHERE id=?", (space_id,)).fetchone()
         if space is None:
             abort(404)
-        return render_space(space)
+        return render_space(space), 200, {"Cache-Control": "no-store"}
 
     def render_space(space, *, retry_after=None, selected_crowd=None, selected_noise=None):
         space_id = space["id"]
@@ -223,10 +239,13 @@ def create_app(test_config=None):
         if info:
             query = urlencode({"api": 1, "query": info["map_query"]})
             directions = f"https://www.google.com/maps/search/?{query}"
+        requires_sign_in = login_required_for(space_id)
         return render_template(
             "detail.html", space=space, reports=recent_reports(space_id),
             info=info, directions=directions,
             retry_after=retry_after, selected_crowd=selected_crowd, selected_noise=selected_noise,
+            requires_sign_in=requires_sign_in,
+            signed_in=requires_sign_in and signed_in_reporter(get_db(), utc_now().timestamp()) is not None,
         )
 
     def recent_reports(space_id):
@@ -251,19 +270,23 @@ def create_app(test_config=None):
         space = db.execute("SELECT * FROM study_spaces WHERE id=?", (space_id,)).fetchone()
         if space is None:
             abort(404)
-        submitted_token = request.form.get("csrf_token", "").encode("utf-8")
-        expected_token = session.get("csrf_token")
-        if expected_token is None or not secrets.compare_digest(submitted_token, expected_token.encode("utf-8")):
-            abort(400, description="The form expired. Return to the place page and try again.")
+        verify_csrf()
+        reporter = None
+        if login_required_for(space_id):
+            reporter = signed_in_reporter(db, utc_now().timestamp())
+            if reporter is None:
+                return redirect(url_for("email_login.sign_in", space_id=space_id), code=303)
         try:
             crowd, noise = validate_report_fields(request.form.get("crowd"), request.form.get("noise"))
         except ValueError as error:
             abort(400, description=str(error))
-        # Use the direct peer, not client-supplied forwarding headers. Store no raw IP.
-        signing_key = app.config["SECRET_KEY"]
-        if isinstance(signing_key, str):
-            signing_key = signing_key.encode("utf-8")
-        source = hmac.digest(signing_key, (request.remote_addr or "").encode("utf-8"), "sha256").hex()
+        source = reporter
+        if source is None:
+            # Use the trusted peer address for anonymous submissions and store only a digest.
+            signing_key = app.config["SECRET_KEY"]
+            if isinstance(signing_key, str):
+                signing_key = signing_key.encode("utf-8")
+            source = hmac.digest(signing_key, (request.remote_addr or "").encode("utf-8"), "sha256").hex()
         with db:
             db.execute("BEGIN IMMEDIATE")
             now = utc_now()
