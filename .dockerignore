@@ -3,6 +3,7 @@
 !VERSION
 !app.py
 !domain.py
+!email_otp.py
 !schema.sql
 !campus-spaces.json
 !templates/
