@@ -34,6 +34,7 @@ def test_cooldown_boundary_and_scope(client, app, monkeypatch):
     assert blocked.status_code == 429
     assert blocked.headers["Retry-After"] == "1"
     assert blocked.headers["Cache-Control"] == "no-store"
+    assert b"Reports for this space share a cooldown on the same network." in blocked.data
     assert b'data-retry-after="1"' in blocked.data
     assert b'<option value="low" selected>' in blocked.data
     assert b'<option value="quiet" selected>' in blocked.data
