@@ -146,19 +146,30 @@ The cooldown applies separately to each verified account and study space.
 Reports show only the observation and its time. The existing report database
 stays in SQLite. Supabase Auth handles code generation and verification.
 
-1. Use a dedicated Supabase project for staging. Enable email confirmations
-   and put the `{{ .Token }}` variable in the signup and Magic Link email
-   templates. Configure code expiry for 10 minutes. Limit signups to the
-   exact `vanderbilt.edu` domain using a Before User Created hook.
-2. Configure a verified SMTP sender in Supabase for delivery to Vanderbilt
-   inboxes. The built-in sender serves only addresses authorized in the
-   Supabase project. Keep the SMTP credentials in Supabase.
-3. Set `STUDYSPOT_SUPABASE_URL` to the project HTTPS URL,
+1. Use a Supabase Auth project dedicated to StudySpot. Run
+   [the Vanderbilt signup hook](docs/ops/supabase-vanderbilt-signups.sql)
+   and select `public.studyspot_require_vanderbilt_email` as the
+   **Before User Created** hook.
+2. For delivery like Munchie, set up a dedicated Gmail sender in Supabase
+   under **Authentication → Emails → SMTP Settings**. Use `smtp.gmail.com`,
+   port `587`, the dedicated Gmail address as sender and username, and
+   **StudySpot** as sender name. Create and enter the Gmail app password via
+   the account and Supabase dashboards. Keep it out of the repository and
+   the StudySpot host. A configured transactional SMTP sender also works.
+3. Enable email confirmations and set the email code to six digits with
+   an expiry of 600 seconds. Use
+   [the StudySpot email template](docs/ops/studyspot-email-code.html) for
+   both **Confirm signup** and **Magic Link**. Use the subject
+   **Your StudySpot verification code**. The token template supports the
+   same code entry screen for new and returning users.
+4. Set `STUDYSPOT_SUPABASE_URL` to the project HTTPS URL,
    `STUDYSPOT_SUPABASE_PUBLISHABLE_KEY` to its publishable key and
    `STUDYSPOT_REPORT_EMAIL_LOGIN=1` in the Flask environment. The setting is off
-   by default. Use the hosted Compose sample for the equivalent variables.
-4. On protected staging, test a real Vanderbilt inbox, an expired code, logout
-   and two authorized test users submitting from the same network.
+   by default. Apply the updated hosted Compose sample to the staging
+   project so it passes the variables into the app container.
+5. On protected staging, test code delivery for a new and returning user,
+   an expired code, sign-out, and two authorized test users submitting from
+   the same network. Start with a real Vanderbilt inbox that you control.
    The existing address-limited smoke test uses staging fixture 999.
 
 Use a separate Auth project for production after the staging verification.
