@@ -15,6 +15,7 @@ def test_campus_app_starts_with_verified_spaces_and_no_sample_observations(tmp_p
     monkeypatch.setattr(studyspot, "BASE", tmp_path)
     monkeypatch.delenv("STUDYSPOT_DATABASE", raising=False)
     sample = studyspot.create_app({"DATASET": "sample", "SECRET_KEY": "fixture-key"}).test_client()
+    assert b"Power outlets" in sample.get("/spaces/1").data
     assert sample.post("/spaces/1/reports", data={
         "csrf_token": token(sample), "crowd": "high", "noise": "loud",
     }).status_code == 303
@@ -29,7 +30,7 @@ def test_campus_app_starts_with_verified_spaces_and_no_sample_observations(tmp_p
     room = campus.get("/spaces/1")
     assert b"https://www.library.vanderbilt.edu/central/hours/" in room.data
     assert b"https://www.google.com/maps/search/" in room.data
-    assert b"Availability not verified" in room.data
+    assert b"Power outlets" not in room.data
     assert b"No updates yet" in campus.get("/spaces/1/live").data
     assert campus.post("/spaces/1/reports", data={
         "csrf_token": token(campus), "crowd": "low", "noise": "quiet",
@@ -69,4 +70,4 @@ def test_added_campus_spaces_show_up_with_official_links(tmp_path, space_id, phr
     assert hours_url.encode() in room.data
     assert source_url.encode() in room.data
     assert b"https://www.google.com/maps/search/" in room.data
-    assert b"Availability not verified" in room.data
+    assert b"Power outlets" not in room.data

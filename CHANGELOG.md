@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Hide unverified power outlet information on campus room pages.
+- Explain the shared-network cooldown on the anonymous report retry screen.
+
 ## 1.0.3
 
 - Link directly to the report form on a study space page.
