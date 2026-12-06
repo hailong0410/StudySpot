@@ -5,7 +5,6 @@
 {% if not campus %}<div><label for="outlets">Power outlets</label><select id="outlets" name="outlets"><option value="">Any</option><option value="yes" {% if filters.outlets %}selected{% endif %}>Has outlets</option></select></div>{% endif %}
 <div><label for="atmosphere">Usual atmosphere</label><select id="atmosphere" name="atmosphere"><option value="">Any</option><option value="quiet" {% if filters.atmosphere %}selected{% endif %}>Quiet</option></select></div>
 <div class="filter-actions">
-  <button type="submit" class="secondary-action">Find spaces</button>
   <button type="submit" name="sort" value="now">Find a spot now</button>
   <a href="{{ url_for('explore') }}">Clear</a>
 </div></form>

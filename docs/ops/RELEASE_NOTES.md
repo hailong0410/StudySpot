@@ -1,8 +1,7 @@
 ## Features
 
 - Browse official Vanderbilt study spaces and open hours, room information and directions.
-- Search and combine study-style and quiet-space filters.
-- Use Find a spot now to rank matching spaces using recent crowd and noise reports.
+- Use Find a spot now to apply search and filters, then rank matches using recent crowd and noise reports.
 - Share an observation of crowd and noise. The space page and search cards refresh the latest observation, show age, and distinguish empty or stale reports.
 - Sign in with a six-digit Vanderbilt email code to submit reports in production. The reporting cooldown applies per verified account and space.
 

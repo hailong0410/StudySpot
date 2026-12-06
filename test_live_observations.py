@@ -119,11 +119,13 @@ def test_find_now_ranks_fresh_reports_and_preserves_filters(app, client, monkeyp
         )
 
     page = client.get("/?sort=now")
-    assert b"Find a spot now" in page.data
+    assert b'<button type="submit" name="sort" value="now">Find a spot now</button>' in page.data
+    assert b"Find spaces" not in page.data
     assert b"Not busy" in page.data and b"Current conditions unknown" in page.data
     assert result_ids(page) == [4, 1, 3, 2, 6, 8, 7, 5]
     assert result_ids(client.get("/?sort=now&study=individual&atmosphere=quiet")) == [1, 3, 6]
     assert result_ids(client.get("/?sort=now&q=Courtyard")) == [5]
+    assert result_ids(client.get("/?sort=now&q=Graduate&study=individual&atmosphere=quiet")) == [3]
     assert result_ids(client.get("/")) == [8, 7, 5, 2, 3, 1, 6, 4]
 
     public_status = client.get("/spaces/statuses").json

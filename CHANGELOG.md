@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Use Find a spot now as the single search button. It applies the filters and ranks matches using recent reports.
+
 ## 1.2.0
 
 - Add Find a spot now to rank matching spaces by recent noise and crowd reports.
