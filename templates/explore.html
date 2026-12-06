@@ -4,16 +4,25 @@
 <div><label for="study">Study style</label><select id="study" name="study"><option value="">Any style</option><option value="individual" {% if filters.study=='individual' %}selected{% endif %}>Individual study</option><option value="group" {% if filters.study=='group' %}selected{% endif %}>Group study</option></select></div>
 {% if not campus %}<div><label for="outlets">Power outlets</label><select id="outlets" name="outlets"><option value="">Any</option><option value="yes" {% if filters.outlets %}selected{% endif %}>Has outlets</option></select></div>{% endif %}
 <div><label for="atmosphere">Usual atmosphere</label><select id="atmosphere" name="atmosphere"><option value="">Any</option><option value="quiet" {% if filters.atmosphere %}selected{% endif %}>Quiet</option></select></div>
-<div class="filter-actions"><button type="submit">Find spaces</button><a href="{{ url_for('explore') }}">Clear</a></div></form>
+<div class="filter-actions">
+  <button type="submit" class="secondary-action">Find spaces</button>
+  <button type="submit" name="sort" value="now">Find a spot now</button>
+  <a href="{{ url_for('explore') }}">Clear</a>
+</div></form>
+{% if find_now and spaces %}<p class="muted">Recent reports first, ranked by quiet, crowd level, and recency.</p>{% endif %}
 {% if spaces %}<p class="muted" id="space-update-message" role="status" hidden></p>{% endif %}
-<section class="spaces" aria-label="Search results" data-space-statuses="{{ url_for('space_statuses') }}">
+<section class="spaces" aria-label="Search results" data-space-statuses="{{ url_for('space_statuses', sort='now') if find_now else url_for('space_statuses') }}"{% if find_now %} data-find-now{% endif %}>
 {% for s in spaces %}
+{% set report = statuses.get(s.id) %}
 <article data-study="{{ s.study_type }}" data-atmosphere="{{ s.atmosphere }}" class="space">
   <p class="location">{{ s.location }}</p>
   <h2><a href="{{ url_for('detail', space_id=s.id) }}">{{ s.name }}</a></h2>
   <p>{{ s.description }}</p>
   <ul class="amenities"><li>{{ 'Individual & group' if s.study_type=='both' else s.study_type|capitalize + ' study' }}</li>{% if not campus %}<li>{{ 'Has outlets' if s.outlets else 'No outlets in sample' }}</li>{% endif %}{% if s.atmosphere == 'quiet' %}<li>Quiet study</li>{% endif %}</ul>
-  <p class="space-status" data-space-id="{{ s.id }}"><strong>Latest visitor report</strong><span>See space for reports.</span></p>
+  <p class="space-status" data-space-id="{{ s.id }}" data-alphabetical-index="{{ alphabetical_order[s.id] }}"{% if report and report.stale %} data-stale{% endif %}>
+    <strong>{% if report %}{{ report.crowd }} · {{ report.noise }}{% else %}No reports yet{% endif %}</strong>
+    <span>{% if report %}Reported {{ report.age|lower }}{% if report.stale %} · May be outdated{% endif %}{% else %}Current conditions unknown{% endif %}</span>
+  </p>
   <a class="details-link" href="{{ url_for('detail', space_id=s.id) }}">View space</a>
 </article>
 {% else %}
