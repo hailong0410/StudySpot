@@ -1,6 +1,8 @@
 """Two-client integration checks for the StudySpot observation feed."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from html.parser import HTMLParser
+import sqlite3
 from threading import Barrier
 
 import pytest
@@ -77,3 +79,61 @@ def test_home_statuses_after_simultaneous_reports_and_at_staleness_boundary(app,
     assert (latest["noise"], latest["age"], latest["stale"]) == ("Quiet", "Just now", False)
     now += timedelta(minutes=60)
     assert viewer.get("/spaces/statuses").json["1"]["stale"] is True
+
+
+class SearchResults(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "p":
+            space_id = dict(attrs).get("data-space-id")
+            if space_id is not None:
+                self.ids.append(int(space_id))
+
+
+def result_ids(response):
+    results = SearchResults()
+    results.feed(response.get_data(as_text=True))
+    return results.ids
+
+
+def test_find_now_ranks_fresh_reports_and_preserves_filters(app, client, monkeypatch):
+    now = datetime(2026, 12, 6, 3, tzinfo=timezone.utc)
+    monkeypatch.setattr(studyspot, "utc_now", lambda: now)
+    reports = (
+        (1, "low", "quiet", 12),     # This space drops once its report is an hour old.
+        (2, "low", "loud", 1),      # Fresh, but noisy.
+        (3, "medium", "quiet", 5),
+        (4, "low", "quiet", 7),     # More recent than space 1.
+        (5, "low", "quiet", 60),    # Old reports must not outrank fresh ones.
+        (6, "low", "quiet", 1),
+        (6, "high", "loud", 0),     # Only this space's newest report counts.
+    )
+    with sqlite3.connect(app.config["DATABASE"]) as conn:
+        conn.executemany(
+            "INSERT INTO status_reports(space_id, crowd, noise, created_at) VALUES (?, ?, ?, ?)",
+            [(space, crowd, noise, (now - timedelta(minutes=age)).isoformat())
+             for space, crowd, noise, age in reports],
+        )
+
+    page = client.get("/?sort=now")
+    assert b"Find a spot now" in page.data
+    assert b"Not busy" in page.data and b"Current conditions unknown" in page.data
+    assert result_ids(page) == [4, 1, 3, 2, 6, 8, 7, 5]
+    assert result_ids(client.get("/?sort=now&study=individual&atmosphere=quiet")) == [1, 3, 6]
+    assert result_ids(client.get("/?sort=now&q=Courtyard")) == [5]
+    assert result_ids(client.get("/")) == [8, 7, 5, 2, 3, 1, 6, 4]
+
+    public_status = client.get("/spaces/statuses").json
+    assert "rank" not in public_status["1"]
+    ranked_status = client.get("/spaces/statuses?sort=now").json
+    assert ranked_status["4"]["rank"] == 0
+    assert ranked_status["5"]["stale"] and "rank" not in ranked_status["5"]
+    assert "7" not in ranked_status
+
+    now += timedelta(minutes=48)
+    ranked_status = client.get("/spaces/statuses?sort=now").json
+    assert ranked_status["1"]["stale"] and "rank" not in ranked_status["1"]
+    assert result_ids(client.get("/?sort=now")) == [4, 3, 2, 6, 8, 7, 5, 1]

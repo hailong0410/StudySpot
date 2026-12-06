@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Add Find a spot now to rank matching spaces by recent noise and crowd reports.
+
 ## 1.1.0
 
 - Add optional six-digit email sign-in for Vanderbilt reporters.

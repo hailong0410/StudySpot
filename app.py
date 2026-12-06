@@ -201,10 +201,17 @@ def create_app(test_config=None):
             abort(400, description=str(error))
         sql, args = build_space_query(filters)
         rows = get_db().execute(sql, args).fetchall()
-        return render_template("explore.html", spaces=rows, filters=filters)
+        find_now = request.args.get("sort") == "now"
+        statuses = latest_space_statuses(find_now)
+        alphabetical_order = {row["id"]: index for index, row in enumerate(rows)}
+        if find_now:
+            rows.sort(key=lambda row: statuses.get(row["id"], {}).get("rank", len(statuses)))
+        return render_template(
+            "explore.html", spaces=rows, filters=filters, statuses=statuses,
+            find_now=find_now, alphabetical_order=alphabetical_order,
+        )
 
-    @app.get("/spaces/statuses")
-    def space_statuses():
+    def latest_space_statuses(find_now):
         rows = get_db().execute("""
             SELECT report.space_id, report.crowd, report.noise, report.created_at
             FROM study_spaces AS space
@@ -215,6 +222,9 @@ def create_app(test_config=None):
         """).fetchall()
         now = utc_now()
         statuses = {}
+        fresh_reports = []
+        noise_priority = {value: index for index, value in enumerate(NOISE)}
+        crowd_priority = {value: index for index, value in enumerate(CROWD)}
         for row in rows:
             report = report_view(row, now)
             if report is not None:
@@ -222,7 +232,19 @@ def create_app(test_config=None):
                     "crowd": report["crowd_label"], "noise": report["noise_label"],
                     "age": report["age"], "stale": report["stale"],
                 }
-        return statuses, 200, {"Cache-Control": "no-store"}
+                if find_now and not report["stale"]:
+                    fresh_reports.append(report)
+        fresh_reports.sort(key=lambda report: (
+            noise_priority[report["noise"]], crowd_priority[report["crowd"]],
+            -datetime.fromisoformat(report["created_at"]).timestamp(), report["space_id"],
+        ))
+        for rank, report in enumerate(fresh_reports):
+            statuses[report["space_id"]]["rank"] = rank
+        return statuses
+
+    @app.get("/spaces/statuses")
+    def space_statuses():
+        return latest_space_statuses(request.args.get("sort") == "now"), 200, {"Cache-Control": "no-store"}
 
     @app.get("/spaces/<int:space_id>")
     def detail(space_id):

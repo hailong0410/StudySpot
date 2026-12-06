@@ -2,6 +2,23 @@ const spaceGrid = document.querySelector("[data-space-statuses]");
 const summaries = Array.from(spaceGrid.querySelectorAll("[data-space-id]"));
 const message = document.querySelector("#space-update-message");
 const refreshInterval = 5000;
+const findNow = spaceGrid.hasAttribute("data-find-now");
+
+function reorderSpaces(statuses) {
+  if (!findNow || spaceGrid.matches(":focus-within")) return;
+
+  const ordered = [...summaries].sort((left, right) => {
+    const leftRank = statuses[left.dataset.spaceId]?.rank ?? Number.MAX_SAFE_INTEGER;
+    const rightRank = statuses[right.dataset.spaceId]?.rank ?? Number.MAX_SAFE_INTEGER;
+    return leftRank - rightRank || Number(left.dataset.alphabeticalIndex) - Number(right.dataset.alphabeticalIndex);
+  });
+  let position = spaceGrid.firstElementChild;
+  for (const summary of ordered) {
+    const card = summary.closest("article");
+    if (card !== position) spaceGrid.insertBefore(card, position);
+    position = card.nextElementSibling;
+  }
+}
 
 async function refreshSpaceStatuses() {
   if (!document.hidden) {
@@ -25,6 +42,7 @@ async function refreshSpaceStatuses() {
         if (note.textContent !== detail) note.textContent = detail;
         summary.toggleAttribute("data-stale", Boolean(report?.stale));
       }
+      reorderSpaces(statuses);
       message.hidden = true;
     } catch {
       if (message.hidden) {
@@ -38,4 +56,4 @@ async function refreshSpaceStatuses() {
   window.setTimeout(refreshSpaceStatuses, refreshInterval);
 }
 
-refreshSpaceStatuses();
+window.setTimeout(refreshSpaceStatuses, refreshInterval);
