@@ -18,7 +18,7 @@ RUN groupadd --system --gid 10001 studyspot && \
     install -d -m 0700 -o studyspot -g studyspot /data
 WORKDIR /app
 COPY --from=dependencies /opt/studyspot /opt/studyspot
-COPY app.py domain.py schema.sql campus-spaces.json VERSION ./
+COPY app.py domain.py email_otp.py schema.sql campus-spaces.json VERSION ./
 COPY templates/ templates/
 COPY static/ static/
 USER 10001:10001

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sign in · StudySpot{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('detail', space_id=space_id) }}#report">Back to study space</a>
+<section class="report-form email-login" aria-labelledby="email-login-heading">
+  <h1 id="email-login-heading">{{ 'Check your email' if email else 'Sign in to report' }}</h1>
+  {% if message %}<p role="status">{{ message }}</p>{% endif %}
+  {% if email %}
+  <form method="post" action="{{ url_for('email_login.verify_code', space_id=space_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="email" value="{{ email }}">
+    <label for="code">Code for {{ email }}</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+    <button type="submit">Verify and sign in</button>
+  </form>
+  <form method="post" action="{{ url_for('email_login.request_code', space_id=space_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="email" value="{{ email }}">
+    <button type="submit">Send a new code</button>
+  </form>
+  <p><a href="{{ url_for('email_login.sign_in', space_id=space_id) }}">Use a different email</a></p>
+  {% else %}
+  <form method="post" action="{{ url_for('email_login.request_code', space_id=space_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="email">Vanderbilt email</label>
+    <input id="email" type="email" name="email" autocomplete="email" placeholder="you@vanderbilt.edu" maxlength="79" required>
+    <button type="submit">Send sign-in code</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -22,6 +22,18 @@ CREATE TABLE IF NOT EXISTS report_cooldowns (
     PRIMARY KEY (space_id, source)
 );
 CREATE INDEX IF NOT EXISTS idx_cooldowns_expiry ON report_cooldowns(expires_at);
+CREATE TABLE IF NOT EXISTS report_signins (
+    token_digest TEXT PRIMARY KEY,
+    reporter TEXT NOT NULL,
+    expires_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_report_signins_expiry ON report_signins(expires_at);
+CREATE TABLE IF NOT EXISTS report_login_limits (
+    source TEXT PRIMARY KEY,
+    attempts INTEGER NOT NULL,
+    expires_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_report_login_limits_expiry ON report_login_limits(expires_at);
 CREATE TABLE IF NOT EXISTS catalog_identity (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     dataset TEXT NOT NULL CHECK (dataset IN ('campus', 'sample'))
