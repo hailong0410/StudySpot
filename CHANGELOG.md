@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Add optional six-digit email sign-in for Vanderbilt reporters.
+- Limit signed-in reporting by verified account and study space.
+
 ## 1.0.4
 
 - Hide unverified power outlet information on campus room pages.
